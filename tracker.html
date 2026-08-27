@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session Log</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0B0D10;
+    --panel: #14171C;
+    --panel-2: #1A1E24;
+    --line: #262B32;
+    --text: #E8EAED;
+    --text-dim: #7A828C;
+    --text-dimmer: #4A5058;
+    --accent: #FF5A1F;
+    --accent-dim: #7A3419;
+    --done: #3ED598;
+    --done-dim: #1C3D30;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    padding: 24px 16px 60px;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 800px 400px at 50% -10%, rgba(255,90,31,0.08), transparent);
+  }
+
+  .wrap { max-width: 640px; margin: 0 auto; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .header-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin-top: 4px;
+  }
+  h1 span { color: var(--accent); }
+  #dateStr {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: right;
+  }
+  #lapCount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--done);
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* SECTOR BAR — signature element */
+  .sectors {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 28px;
+  }
+  .sector {
+    height: 8px;
+    background: var(--panel-2);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+  .sector-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+    transition: width 0.4s ease;
+  }
+  .sector.complete .sector-fill { background: linear-gradient(90deg, var(--done-dim), var(--done)); }
+  .sector-labels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dimmer);
+    letter-spacing: 0.08em;
+  }
+  .sector-labels span:nth-child(2) { text-align: center; }
+  .sector-labels span:nth-child(3) { text-align: right; }
+
+  /* SECTIONS */
+  .block {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .block-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .block-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    background: rgba(255,90,31,0.1);
+    border: 1px solid rgba(255,90,31,0.3);
+    padding: 2px 7px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .block-title { font-size: 14px; font-weight: 600; }
+  .block-body { padding: 6px 8px; }
+
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .item:hover { background: rgba(255,255,255,0.03); }
+
+  .checkbox {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--text-dimmer);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    position: relative;
+    transition: all 0.15s;
+  }
+  .item.done .checkbox {
+    background: var(--done);
+    border-color: var(--done);
+  }
+  .item.done .checkbox::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 1px;
+    width: 5px;
+    height: 9px;
+    border: solid #0B0D10;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .item-text { font-size: 13.5px; line-height: 1.45; color: var(--text); }
+  .item.done .item-text { color: var(--text-dim); text-decoration: line-through; text-decoration-color: var(--text-dimmer); }
+  .item-note { font-size: 12px; color: var(--text-dim); margin-top: 2px; line-height: 1.4; }
+
+  /* PARKING LOT */
+  #parkingLot { padding: 10px 16px 14px; }
+  #questionInput {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    padding: 9px 10px;
+    outline: none;
+  }
+  #questionInput:focus { border-color: var(--accent); }
+  #questionInput::placeholder { color: var(--text-dimmer); }
+  .q-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .q-item {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    background: var(--panel-2);
+    border-left: 2px solid var(--accent);
+    padding: 6px 10px;
+    border-radius: 0 4px 4px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+  }
+  .q-item button {
+    background: none;
+    border: none;
+    color: var(--text-dimmer);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px 4px;
+  }
+  .q-item button:hover { color: var(--accent); }
+
+  footer {
+    text-align: center;
+    margin-top: 24px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .reset-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-dimmer);
+    background: transparent;
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .reset-btn:hover { color: var(--text-dim); border-color: var(--text-dimmer); }
+
+  @media (max-width: 400px) {
+    h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="header-label">Race Engineer / Session Log</div>
+      <h1>Track<span>Day</span></h1>
+    </div>
+    <div>
+      <div id="dateStr">—</div>
+      <div id="lapCount">0 Sessions absolviert</div>
+    </div>
+  </header>
+
+  <div class="sectors">
+    <div class="sector" id="sec1"><div class="sector-fill"></div></div>
+    <div class="sector" id="sec2"><div class="sector-fill"></div></div>
+    <div class="sector" id="sec3"><div class="sector-fill"></div></div>
+  </div>
+  <div class="sector-labels">
+    <span>S1 · Vorlesung</span>
+    <span>S2 · Review & Notizen</span>
+    <span>S3 · Repetition</span>
+  </div>
+  <div style="height: 22px;"></div>
+
+  <!-- SECTOR 1 -->
+  <div class="block">
+    <div class="block-head">
+      <span class="block-tag">S1</span>
+      <span class="block-title">Vorlesung / Übung</span>
+    </div>
+    <div class="block-body" id="s1-items"></div>
+  </div>
+
+  <!-- SECTOR 2 -->
+  <div class="block">
+    <div class="block-head">
+      <span class="block-tag">S2</span>
+      <span class="block-title">Review & Notizen (abends, gebündelt)</span>
+    </div>
+    <div class="block-body" id="s2-items"></div>
+  </div>
+
+  <!-- SECTOR 3 -->
+  <div class="block">
+    <div class="block-head">
+      <span class="block-tag">S3</span>
+      <span class="block-title">Repetition & Recall</span>
+    </div>
+    <div class="block-body" id="s3-items"></div>
+  </div>
+
+  <!-- PARKING LOT -->
+  <div class="block">
+    <div class="block-head">
+      <span class="block-tag" style="color: var(--text-dim); background: rgba(255,255,255,0.04); border-color: var(--line);">?</span>
+      <span class="block-title">Parkplatz — Fragen für nach der Session</span>
+    </div>
+    <div id="parkingLot">
+      <input type="text" id="questionInput" placeholder="Frage eintippen, Enter drücken…">
+      <div class="q-list" id="qList"></div>
+    </div>
+  </div>
+
+  <footer>
+    <button class="reset-btn" id="resetBtn">Tag zurücksetzen</button>
+  </footer>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'trackday_state_v1';
+
+const sectorConfig = {
+  s1: [
+    { id: 's1_phones', text: '50/10 Phasen, Handy weg' },
+    { id: 's1_rohnotizen', text: 'Rohnotizen während der Vorlesung/Übung' },
+    { id: 's1_minireview', text: 'Kurze Review direkt danach (5–10 Min, nur überfliegen)' },
+  ],
+  s2: [
+    { id: 's2_bundle', text: 'Alle Themen des Tages EINMAL gebündelt aufarbeiten', note: 'Nicht nach jeder Vorlesung einzeln — ein Block am Abend' },
+    { id: 's2_notes', text: 'Notizen in Struktur einsortieren (KW-Ordner / Klausur / Projekt / Error Book)' },
+    { id: 's2_anki', text: 'Anki-Karten für neue Themen erstellen' },
+    { id: 's2_explain', text: 'Themen einem imaginären Freund erklären — bei Lücken: googeln' },
+  ],
+  s3: [
+    { id: 's3_recall', text: 'Active Recall auf dem heutigen Notizblock' },
+    { id: 's3_spaced', text: 'Spaced Repetition Runde (Anki fällige Karten)' },
+    { id: 's3_micro', text: 'Kleinere Themen (Algorithmen etc.) kurz wiederholen — auch wenns nur 2 Min sind' },
+  ]
+};
+
+let state = { done: {}, questions: [], lastDate: null, streak: 0 };
+
+function loadState() {
+  try {
+    const raw = localStorageFallback.get();
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+  const today = new Date().toDateString();
+  if (state.lastDate !== today) {
+    state.done = {};
+    state.questions = [];
+    state.lastDate = today;
+  }
+}
+
+// In-memory storage fallback (no browser storage per artifact rules)
+const localStorageFallback = {
+  data: null,
+  get() { return this.data; },
+  set(v) { this.data = v; }
+};
+
+function saveState() {
+  localStorageFallback.set(JSON.stringify(state));
+}
+
+function renderDate() {
+  const d = new Date();
+  const opts = { weekday: 'long', day: '2-digit', month: 'long' };
+  document.getElementById('dateStr').textContent = d.toLocaleDateString('de-DE', opts);
+}
+
+function renderItems(sectorKey, containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  sectorConfig[sectorKey].forEach(item => {
+    const isDone = !!state.done[item.id];
+    const el = document.createElement('div');
+    el.className = 'item' + (isDone ? ' done' : '');
+    el.innerHTML = `
+      <div class="checkbox"></div>
+      <div>
+        <div class="item-text">${item.text}</div>
+        ${item.note ? `<div class="item-note">${item.note}</div>` : ''}
+      </div>
+    `;
+    el.addEventListener('click', () => {
+      state.done[item.id] = !state.done[item.id];
+      saveState();
+      renderAll();
+    });
+    container.appendChild(el);
+  });
+}
+
+function updateSectors() {
+  ['s1','s2','s3'].forEach((key, idx) => {
+    const items = sectorConfig[key];
+    const doneCount = items.filter(i => state.done[i.id]).length;
+    const pct = Math.round((doneCount / items.length) * 100);
+    const secEl = document.getElementById('sec' + (idx+1));
+    secEl.querySelector('.sector-fill').style.width = pct + '%';
+    secEl.classList.toggle('complete', pct === 100);
+  });
+
+  const allItems = [...sectorConfig.s1, ...sectorConfig.s2, ...sectorConfig.s3];
+  const allDone = allItems.every(i => state.done[i.id]);
+  document.getElementById('lapCount').textContent = allDone
+    ? '✓ Session komplett'
+    : Object.values(state.done).filter(Boolean).length + ' / ' + allItems.length + ' erledigt';
+}
+
+function renderQuestions() {
+  const list = document.getElementById('qList');
+  list.innerHTML = '';
+  state.questions.forEach((q, idx) => {
+    const el = document.createElement('div');
+    el.className = 'q-item';
+    el.innerHTML = `<span>${q}</span><button data-idx="${idx}">×</button>`;
+    el.querySelector('button').addEventListener('click', () => {
+      state.questions.splice(idx, 1);
+      saveState();
+      renderQuestions();
+    });
+    list.appendChild(el);
+  });
+}
+
+function renderAll() {
+  renderItems('s1', 's1-items');
+  renderItems('s2', 's2-items');
+  renderItems('s3', 's3-items');
+  updateSectors();
+  renderQuestions();
+}
+
+document.getElementById('questionInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    state.questions.push(e.target.value.trim());
+    e.target.value = '';
+    saveState();
+    renderQuestions();
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  state.done = {};
+  state.questions = [];
+  saveState();
+  renderAll();
+});
+
+loadState();
+renderDate();
+renderAll();
+</script>
+</body>
+</html>
